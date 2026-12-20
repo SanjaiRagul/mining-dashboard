@@ -365,7 +365,7 @@ async function fetchData() {
 
     const newLat = parseFloat(data.field1);
     const newLon = parseFloat(data.field2);
-    vibration = parseField(data.field3, vibration);
+    vibration = parseField(data.field5, vibration); 
     load = parseField(data.field4, load);
     gpsConnected = true;
 

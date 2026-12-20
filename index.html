@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Mining Truck GPS Trip Monitoring Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ==========================================================
+       SHARED SVG SHAPES (truck) - reused with <use href="#...">
+       ========================================================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Detailed mining truck (viewBox 0 0 200 100) -->
+      <g id="truck-full">
+        <ellipse cx="100" cy="95" rx="85" ry="6" fill="rgba(0,0,0,0.4)" />
+        <!-- dump bed -->
+        <rect x="5" y="30" width="115" height="50" rx="3" fill="#d97706" />
+        <rect x="5" y="28" width="115" height="8" rx="2" fill="#fbbf24" />
+        <rect x="8" y="38" width="109" height="4" rx="1" fill="rgba(0,0,0,0.2)" />
+        <rect x="8" y="48" width="109" height="4" rx="1" fill="rgba(0,0,0,0.2)" />
+        <rect x="8" y="58" width="109" height="4" rx="1" fill="rgba(0,0,0,0.2)" />
+        <!-- cab -->
+        <rect x="118" y="25" width="75" height="55" rx="5" fill="#b45309" />
+        <rect x="125" y="20" width="60" height="30" rx="4" fill="#92400e" />
+        <rect x="130" y="23" width="22" height="20" rx="3" fill="#0ea5e9" opacity="0.85" />
+        <rect x="155" y="23" width="22" height="20" rx="3" fill="#0ea5e9" opacity="0.85" />
+        <rect x="132" y="25" width="5" height="8" rx="1" fill="white" opacity="0.3" />
+        <rect x="157" y="25" width="5" height="8" rx="1" fill="white" opacity="0.3" />
+        <!-- headlights -->
+        <circle cx="192" cy="58" r="5" fill="#fef08a" />
+        <circle cx="192" cy="58" r="3" fill="white" />
+        <ellipse cx="192" cy="58" rx="14" ry="8" fill="rgba(254,240,138,0.12)" transform="translate(8,0)" />
+        <!-- exhaust + smoke -->
+        <rect x="123" y="10" width="5" height="15" rx="2" fill="#78716c" />
+        <ellipse cx="125.5" cy="10" rx="3" ry="2" fill="#57534e" />
+        <circle cx="125" cy="5" r="4" fill="rgba(120,113,108,0.4)" />
+        <circle cx="122" cy="0" r="3" fill="rgba(120,113,108,0.25)" />
+        <!-- chassis -->
+        <rect x="3" y="76" width="190" height="6" rx="2" fill="#78350f" />
+        <!-- wheels -->
+        <circle cx="35" cy="82" r="16" fill="#292524" stroke="#fbbf24" stroke-width="2.5" />
+        <circle cx="35" cy="82" r="8" fill="#44403c" />
+        <circle cx="35" cy="82" r="3" fill="#fbbf24" />
+        <circle cx="85" cy="82" r="16" fill="#292524" stroke="#fbbf24" stroke-width="2.5" />
+        <circle cx="85" cy="82" r="8" fill="#44403c" />
+        <circle cx="85" cy="82" r="3" fill="#fbbf24" />
+        <circle cx="148" cy="82" r="16" fill="#292524" stroke="#fbbf24" stroke-width="2.5" />
+        <circle cx="148" cy="82" r="8" fill="#44403c" />
+        <circle cx="148" cy="82" r="3" fill="#fbbf24" />
+        <circle cx="178" cy="82" r="14" fill="#292524" stroke="#fbbf24" stroke-width="2" />
+        <circle cx="178" cy="82" r="7" fill="#44403c" />
+        <circle cx="178" cy="82" r="2.5" fill="#fbbf24" />
+        <!-- steps -->
+        <rect x="118" y="60" width="10" height="3" rx="1" fill="#78350f" />
+        <rect x="118" y="65" width="10" height="3" rx="1" fill="#78350f" />
+        <rect x="118" y="70" width="10" height="3" rx="1" fill="#78350f" />
+        <!-- mud flaps -->
+        <rect x="50" y="78" width="6" height="14" rx="1" fill="#1c1917" opacity="0.7" />
+        <rect x="100" y="78" width="6" height="14" rx="1" fill="#1c1917" opacity="0.7" />
+        <rect x="160" y="78" width="5" height="12" rx="1" fill="#1c1917" opacity="0.7" />
+      </g>
+
+      <!-- Simple truck icon (viewBox 0 0 32 20), uses the CSS "color" of its svg -->
+      <g id="truck-simple">
+        <rect x="2" y="6" width="20" height="10" rx="2" fill="currentColor" />
+        <rect x="18" y="4" width="10" height="12" rx="1.5" fill="currentColor" opacity="0.85" />
+        <rect x="20" y="5" width="7" height="5" rx="1" fill="#0ea5e9" opacity="0.9" />
+        <circle cx="7" cy="17" r="3" fill="#1a1a2e" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="22" cy="17" r="3" fill="#1a1a2e" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="7" cy="17" r="1" fill="currentColor" />
+        <circle cx="22" cy="17" r="1" fill="currentColor" />
+      </g>
+    </defs>
+  </svg>
+
+
+  <!-- ==========================================================
+       1) LOGIN PAGE  (shown first)
+       ========================================================== -->
+  <main id="loginPage" class="login-bg">
+
+    <!-- floating particles are added here by script.js -->
+    <div id="loginParticles" class="login-particles" aria-hidden="true"></div>
+
+    <!-- mountains along the bottom -->
+    <div class="login-mountains mountain-bg" aria-hidden="true">
+      <svg width="100%" height="200" viewBox="0 0 1440 200" preserveAspectRatio="none" fill="none">
+        <polygon points="0,200 200,60 400,200" fill="#1a1105" />
+        <polygon points="150,200 380,40 600,200" fill="#1c1308" />
+        <polygon points="350,200 580,70 780,200" fill="#1a1105" />
+        <polygon points="600,200 850,30 1100,200" fill="#231710" />
+        <polygon points="900,200 1150,55 1380,200" fill="#1c1308" />
+        <polygon points="1100,200 1320,45 1440,130 1440,200" fill="#1a1105" />
+        <polygon points="200,60 215,75 230,68 244,80" fill="rgba(251,191,36,0.15)" />
+        <polygon points="580,70 600,85 618,75 634,88" fill="rgba(251,191,36,0.12)" />
+        <polygon points="850,30 870,55 890,42 910,60" fill="rgba(251,191,36,0.1)" />
+        <path d="M0,180 Q360,160 720,170 Q1080,180 1440,165 L1440,200 L0,200Z" fill="#0d0d0d" opacity="0.8" />
+        <path d="M0,175 Q360,158 720,167" stroke="rgba(251,191,36,0.2)" stroke-width="2" fill="none" stroke-dasharray="20,15" />
+        <path d="M720,167 Q1080,176 1440,162" stroke="rgba(251,191,36,0.2)" stroke-width="2" fill="none" stroke-dasharray="20,15" />
+      </svg>
+    </div>
+
+    <!-- animated truck driving across the background -->
+    <div class="login-truck-scene truck-scene" aria-hidden="true">
+      <div class="truck-container">
+        <svg width="120" height="60" viewBox="0 0 200 100" fill="none"><use href="#truck-full" /></svg>
+      </div>
+      <div class="dust-particle" style="width:8px;height:8px;bottom:30px;animation-delay:0s;animation-duration:1.2s"></div>
+      <div class="dust-particle" style="width:12px;height:12px;bottom:35px;animation-delay:.3s;animation-duration:1.4s"></div>
+      <div class="dust-particle" style="width:16px;height:16px;bottom:40px;animation-delay:.6s;animation-duration:1.6s"></div>
+      <div class="dust-particle" style="width:20px;height:20px;bottom:45px;animation-delay:.9s;animation-duration:1.8s"></div>
+      <div class="dust-particle" style="width:24px;height:24px;bottom:50px;animation-delay:1.2s;animation-duration:2s"></div>
+    </div>
+
+    <!-- login / signup card -->
+    <section class="login-card glass-card">
+      <div class="login-header">
+        <div class="login-brand">
+          <div class="brand-tile brand-tile-lg">
+            <svg width="32" height="20" viewBox="0 0 32 20" fill="none" style="color:#1a0800"><use href="#truck-simple" /></svg>
+          </div>
+          <div class="login-brand-text">
+            <div class="login-eyebrow">IoT Mining System</div>
+            <div class="neon-orange login-title">GPS Trip Monitor</div>
+          </div>
+        </div>
+        <div class="login-divider"></div>
+        <p id="loginSubtitle" class="login-subtitle">Enter your credentials to access the control room</p>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" class="form-stack" autocomplete="off">
+        <div>
+          <label class="field-label" for="loginUsername">USERNAME</label>
+          <input id="loginUsername" type="text" class="mining-input login-input-glow" placeholder="demo / admin" required />
+        </div>
+        <div>
+          <label class="field-label" for="loginPassword">PASSWORD</label>
+          <input id="loginPassword" type="password" class="mining-input login-input-glow" placeholder="Enter password" required />
+        </div>
+
+        <div id="loginError" class="form-msg form-msg-error" hidden></div>
+
+        <button type="submit" class="btn-mining btn-block">ACCESS CONTROL ROOM</button>
+
+        <div class="switch-text">
+          No account?
+          <button type="button" id="showSignup" class="link-btn neon-orange">Sign up here</button>
+        </div>
+        <div class="demo-hint">
+          Demo: <span>demo / demo123</span> &nbsp;|&nbsp; Admin: <span>admin / admin123</span>
+        </div>
+      </form>
+
+      <!-- SIGN-UP FORM (hidden until "Sign up here" is clicked) -->
+      <form id="signupForm" class="form-stack" autocomplete="off" hidden>
+        <div>
+          <label class="field-label" for="signupUsername">USERNAME</label>
+          <input id="signupUsername" type="text" class="mining-input login-input-glow" placeholder="Choose a username" required />
+        </div>
+        <div>
+          <label class="field-label" for="signupEmail">EMAIL</label>
+          <input id="signupEmail" type="email" class="mining-input login-input-glow" placeholder="your@email.com" required />
+        </div>
+        <div>
+          <label class="field-label" for="signupPassword">PASSWORD</label>
+          <input id="signupPassword" type="password" class="mining-input login-input-glow" placeholder="Min. 6 characters" required />
+        </div>
+        <div>
+          <label class="field-label" for="signupConfirm">CONFIRM PASSWORD</label>
+          <input id="signupConfirm" type="password" class="mining-input login-input-glow" placeholder="Repeat password" required />
+        </div>
+
+        <div id="signupError" class="form-msg form-msg-error" hidden></div>
+        <div id="signupSuccess" class="form-msg form-msg-success" hidden></div>
+
+        <button type="submit" class="btn-mining btn-block">CREATE ACCOUNT</button>
+
+        <div class="switch-text">
+          Already have an account?
+          <button type="button" id="showLogin" class="link-btn neon-orange">Log in</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="login-footer">IoT Mining Truck Monitoring System</div>
+  </main>
+
+
+  <!-- ==========================================================
+       2) DASHBOARD  (shown after a successful login)
+       ========================================================== -->
+  <div id="dashboard" class="dashboard" hidden>
+
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar">
+      <div class="nav-brand">
+        <div class="brand-tile glow-pulse">
+          <svg width="24" height="14" viewBox="0 0 32 20" fill="none" style="color:#1a0800"><use href="#truck-simple" /></svg>
+        </div>
+        <div>
+          <div class="nav-title">3D MINING TRUCK GPS</div>
+          <div class="nav-subtitle">Trip Monitoring Dashboard</div>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <div class="nav-clock">
+          <div id="clockTime" class="clock-time">--:--:--</div>
+          <div id="clockDate" class="clock-date">--/--/----</div>
+        </div>
+
+        <button id="soundBtn" class="icon-btn" type="button" title="Enable alert sound" aria-pressed="false">🔇</button>
+
+        <div class="nav-user">
+          <div>
+            <div id="userFullname" class="user-name">User</div>
+            <div class="user-role">Operator</div>
+          </div>
+          <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ===== PAGE CONTENT ===== -->
+    <div class="page">
+
+      <!-- HERO: truck image + title + live badge -->
+      <header class="hero">
+        <img src="images/mining-truck-hero.png" alt="Mining truck in an open-pit mine" class="hero-img" />
+        <div class="hero-overlay">
+          <div class="hero-row">
+            <div>
+              <h1 class="hero-title">3D Mining Truck GPS Trip Monitoring Dashboard</h1>
+              <div class="hero-meta">
+                Channel: <span id="channelLabel"></span> &nbsp;·&nbsp; Refreshes every 5 s
+                <span id="fetchingLabel" class="fetching" hidden>&nbsp;·&nbsp; Fetching...</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <!-- rotating globe -->
+              <svg class="globe" width="52" height="52" viewBox="0 0 60 60" fill="none" aria-hidden="true">
+                <circle cx="30" cy="30" r="28" stroke="#38bdf8" stroke-width="1.5" fill="rgba(14,165,233,0.06)" />
+                <ellipse cx="30" cy="30" rx="14" ry="28" stroke="rgba(56,189,248,0.35)" stroke-width="1" fill="none" />
+                <ellipse cx="30" cy="30" rx="28" ry="10" stroke="rgba(56,189,248,0.35)" stroke-width="1" fill="none" />
+                <ellipse cx="30" cy="30" rx="28" ry="20" stroke="rgba(56,189,248,0.2)" stroke-width="0.8" fill="none" />
+                <line x1="2" y1="30" x2="58" y2="30" stroke="rgba(56,189,248,0.3)" stroke-width="0.8" />
+                <circle cx="30" cy="20" r="4" fill="#fbbf24" />
+                <line x1="30" y1="24" x2="30" y2="30" stroke="#fbbf24" stroke-width="1.5" />
+                <circle cx="30" cy="30" r="28" stroke="rgba(56,189,248,0.15)" stroke-width="6" fill="none" />
+              </svg>
+              <div id="liveBadge" class="live-badge">● LIVE FEED</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- STATUS BAR -->
+      <div id="statusBar" class="status-bar">
+        <div id="statusDot" class="status-dot"></div>
+        <div id="statusMessages" class="status-messages">
+          <div class="status-line">✓ Waiting for GPS data...</div>
+        </div>
+        <div class="status-conn">
+          <div id="connDot" class="conn-dot"></div>
+          <span id="connText" class="conn-text">Disconnected</span>
+        </div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <section class="stat-grid" aria-label="Summary">
+        <div class="stat-card"><div class="stat-label">CURRENT STATUS</div><div id="statStatus"  class="stat-value tc-green">✓ Safe</div></div>
+        <div class="stat-card"><div class="stat-label">TOTAL TRIPS</div>   <div id="statTotal"   class="stat-value tc-gold">0</div></div>
+        <div class="stat-card"><div class="stat-label">FORWARD TRIPS</div> <div id="statForward" class="stat-value tc-blue">0</div></div>
+        <div class="stat-card"><div class="stat-label">RETURN TRIPS</div>  <div id="statReturn"  class="stat-value tc-purple">0</div></div>
+        <div class="stat-card"><div class="stat-label">LOAD SENSOR</div>   <div id="statLoad"    class="stat-value tc-green">0</div></div>
+        <div class="stat-card"><div class="stat-label">VIBRATION</div>     <div id="statVib"     class="stat-value tc-green">0.0</div></div>
+        <div class="stat-card"><div class="stat-label">ACTIVE ALERTS</div> <div id="statAlerts"  class="stat-value tc-green">0</div></div>
+      </section>
+
+      <!-- TWO COLUMNS -->
+      <div class="columns">
+
+        <!-- ===== LEFT COLUMN: controls ===== -->
+        <div class="col">
+
+          <!-- Direction control -->
+          <section class="panel">
+            <h2 class="panel-title">🎮 DIRECTION CONTROL</h2>
+            <div class="btn-row">
+              <button id="btnForward" type="button" class="btn-mining">➡ Start to End</button>
+              <button id="btnReturn" type="button" class="btn-inactive-mining">⬅ End to Start</button>
+            </div>
+            <div class="btn-row">
+              <button id="btnReset" type="button" class="btn-danger">↺ Reset Trips</button>
+              <div id="dirBadge" class="dir-badge dir-forward">→ FORWARD</div>
+            </div>
+            <div id="configMsg" class="config-msg" hidden></div>
+          </section>
+
+          <!-- Route configuration -->
+          <section class="panel">
+            <h2 class="panel-title">🗺️ ROUTE CONFIGURATION</h2>
+            <div class="grid-2">
+              <div><div class="mini-label">START LAT</div><input id="startLat" type="text" class="mining-input" value="11.358242" placeholder="11.358242" /></div>
+              <div><div class="mini-label">START LON</div><input id="startLon" type="text" class="mining-input" value="77.826622" placeholder="77.826622" /></div>
+              <div><div class="mini-label">DEST LAT</div> <input id="destLat"  type="text" class="mining-input" value="11.358812" placeholder="11.358812" /></div>
+              <div><div class="mini-label">DEST LON</div> <input id="destLon"  type="text" class="mining-input" value="77.827339" placeholder="77.827339" /></div>
+            </div>
+            <div class="field-block">
+              <div class="mini-label">WAYPOINTS (LAT, LON — ONE PER LINE)</div>
+              <textarea id="waypoints" rows="4" class="mining-input mono">11.358242, 77.796514
+11.325000, 77.780000
+11.332000, 77.750000
+11.341000, 77.717000</textarea>
+            </div>
+            <button id="btnApplyRoute" type="button" class="btn-mining">Apply Configuration</button>
+          </section>
+
+          <!-- Sensor limits -->
+          <section class="panel">
+            <h2 class="panel-title">⚡ SENSOR LIMITS</h2>
+            <div class="grid-2">
+              <div><div id="loadLimitLabel" class="mini-label">LOAD LIMIT (CUR: 5000)</div><input id="loadLimitInput" type="number" class="mining-input" value="5000" placeholder="5000" /></div>
+              <div><div id="vibLimitLabel"  class="mini-label">VIB LIMIT (CUR: 100)</div> <input id="vibLimitInput"  type="number" class="mining-input" value="100"  placeholder="100" /></div>
+            </div>
+            <button id="btnApplyLimits" type="button" class="btn-mining">Apply Limits</button>
+
+            <div class="sensor-bars">
+              <div>
+                <div class="bar-head"><span class="bar-name">Load</span><span id="loadBarText" class="bar-text">0 / 5000</span></div>
+                <div class="bar-track"><div id="loadBar" class="bar-fill bar-blue" style="width:0%"></div></div>
+              </div>
+              <div>
+                <div class="bar-head"><span class="bar-name">Vibration</span><span id="vibBarText" class="bar-text">0 / 100</span></div>
+                <div class="bar-track"><div id="vibBar" class="bar-fill bar-amber" style="width:0%"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Truck detail picture -->
+          <figure class="photo photo-blue">
+            <img src="images/truck-detail.png" alt="Close-up of a mining truck" style="height:150px" />
+          </figure>
+        </div>
+
+        <!-- ===== RIGHT COLUMN: live data + map ===== -->
+        <div class="col">
+
+          <!-- Live monitoring -->
+          <section class="panel">
+            <h2 class="panel-title">📡 LIVE MONITORING</h2>
+            <div class="live-grid">
+              <div class="live-item"><div class="live-label">LATITUDE</div>         <div id="liveLat"    class="live-value tc-blue">Waiting...</div></div>
+              <div class="live-item"><div class="live-label">LONGITUDE</div>        <div id="liveLon"    class="live-value tc-blue">Waiting...</div></div>
+              <div class="live-item"><div class="live-label">LOAD VALUE</div>       <div id="liveLoad"   class="live-value tc-green">0</div></div>
+              <div class="live-item"><div class="live-label">VIBRATION VALUE</div>  <div id="liveVib"    class="live-value tc-green">0.0</div></div>
+              <div class="live-item"><div class="live-label">MISSED WAYPOINTS</div> <div id="liveMissed" class="live-value tc-red">1, 2, 3, 4</div></div>
+              <div class="live-item"><div class="live-label">ROUTE STATUS</div>    <div id="liveRoute"  class="live-value tc-gold">Forward</div></div>
+            </div>
+          </section>
+
+          <!-- Live map -->
+          <section class="panel">
+            <h2 class="panel-title">🌍 LIVE GPS MAP</h2>
+            <div class="coord-chips">
+              <div class="chip">LAT: <span id="chipLat">—</span></div>
+              <div class="chip">LON: <span id="chipLon">—</span></div>
+            </div>
+            <div class="map-frame">
+              <iframe id="mapFrame" title="Live GPS Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+              <div class="map-glow"></div>
+            </div>
+          </section>
+
+          <!-- Mining pit picture -->
+          <figure class="photo photo-gold">
+            <img src="images/mining-pit.png" alt="Aerial view of an open-pit mining site" style="height:170px" />
+            <figcaption>Aerial reference — Open-pit mining site</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      IoT Mining Truck Monitoring System &nbsp;·&nbsp; ThingSpeak Live Data &nbsp;·&nbsp; GPS Trip Calculator
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
